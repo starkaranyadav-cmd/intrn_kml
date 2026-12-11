@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+</head>
+<style>
+    #sidebar, #cards{
+            position: sticky;
+            top: 90px;
+            max-height: calc(100vh - 100px);
+            overflow-y: auto;
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 16px;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+        }
+</style>
+<body>
+    <nav class="bg-dark shadow-sm px-4 py-3 mb-4 d-flex justify-content-between align-items-center">
+        <a class="text-white fw-bold fs-2 text-decoration-none" href="#">AminoGO</a>
+        <div class="d-flex align-items-center">
+            <input class="form-control" style="width: 250px;" type="search" id="searchInput"
+                placeholder="Search products...">
+        </div>
+    </nav>
+
+    <div class="container-fluid" >
+        <div class="row">
+            <div id="loadingBox" class="d-flex justify-content-center align-items-center" style="height: 100vh;">
+                <img src="lg.gif" alt="loading" style="height: 200px; width: auto;">
+            </div>
+            <div id="contentBox" class="row d-none">
+                <div id="sidebar" class="col-md-2 position-sticky" height="100vh" style="background-color: #f8f9fa; padding-top: 20px; left:0; top:0;">
+                    <button class="btn btn-info text-white w-100 mb-2" onclick="allProducts()">All Category</button>
+                </div>
+                <div class="col-md-10">
+                    <div id="cards" class="row">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let loadingBox = document.getElementById('loadingBox');
+        let contentBox = document.getElementById('contentBox');
+        let cards = document.getElementById('cards');
+        let sidebar = document.getElementById('sidebar');
+
+        function isLoading(loading) {
+            (loading) ?
+                (loadingBox.classList.remove('d-none'), contentBox.classList.add('d-none'))
+                :
+                (loadingBox.classList.add('d-none'), contentBox.classList.remove('d-none'));
+        }
+        function renderProducts(products) {
+            return products.map(item =>
+                `<div class="col-sm-3 mb-4">
+                    <div class="card" style="width: 100%;">
+                        <img src="${item.thumbnail || item.images}" class="card-img-top" alt="image" height="150px">
+                        <div class="card-body">
+                            <h5 class="card-title">${item.title}</h5>
+                            <p class="card-text">${item.description}</p>
+                            <p>MRP: ${item.price}/-</p>
+                            <a href="#" class="btn btn-primary">Go somewhere</a>
+                        </div>
+                    </div>
+                </div>`
+            ).join('');
+        }
+
+        async function searchProducts(query) {
+            isLoading(true);
+            try {
+                let res = await fetch(`https://dummyjson.com/products/search?q=${query}`);
+                let data = await res.json();
+                console.log(data.products);
+                cards.innerHTML = renderProducts(data.products);
+            }
+            catch {
+                cards.innerHTML = '<div class="d-flex justify-content-center align-items-center" style="height:100vh;"><span>Data not Found</span></div>';
+            }
+            isLoading(false);
+        }
+
+        async function allProducts() {
+            isLoading(true);
+            try {
+                let res = await fetch('https://dummyjson.com/products');
+                let data = await res.json();
+                console.log(data.products);
+                cards.innerHTML = renderProducts(data.products);
+            }
+            catch {
+                cards.innerHTML = '<div class="d-flex justify-content-center align-items-center" style="height:100vh;"><span>Data not Found</span></div>';
+            }
+            isLoading(false);
+        }
+
+        async function categories() {
+            let res = await fetch('https://dummyjson.com/products/categories');
+            let data = await res.json();
+            console.log(data);
+            let categoriesList = data.map((item) =>
+                `<button class="btn btn-dark text-white bg-dark w-100 mb-2"
+                    onclick="categoryProducts('${item.slug}')">
+                    ${item.name}
+                </button>`
+            ).join('');
+            sidebar.innerHTML =
+                '<button class="btn btn-info text-white w-100 mb-2" onclick="allProducts()">All Category</button>'
+                + categoriesList;
+        }
+        async function categoryProducts(slug) {
+            isLoading(true);
+            try {
+                let res = await fetch(`https://dummyjson.com/products/category/${slug}`);
+                let data = await res.json();
+                console.log(data.products);
+                cards.innerHTML = renderProducts(data.products);
+            } 
+            catch {
+                cards.innerHTML = '<div class="d-flex justify-content-center align-items-center" style="height:100vh;"><span>Data not Found</span></div>';
+            }
+            isLoading(false);
+        }
+
+        document.getElementById('searchInput').addEventListener('input', (event) => {
+            let query = event.target.value.trim();
+            if (query.length > 0) {
+                searchProducts(query);
+            } else {
+                allProducts();
+            }
+        });
+        allProducts();
+        categories();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+        crossorigin="anonymous"></script>
+</body>
+</html>
